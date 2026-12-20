@@ -1,0 +1,30 @@
+name: Clean Gist History
+
+on:
+  schedule:
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+
+jobs:
+  squash-gist:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Squash Gist git history
+        env:
+          GIST_ID: ${{ secrets.GIST_ID }}
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+        run: |
+          gist_host="gist.github.com"
+          git clone "https://x-access-token:${GIST_TOKEN}@${gist_host}/${GIST_ID}.git" gist-repo
+          cd gist-repo
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout --orphan clean-branch
+          git add -A
+          git commit -m "chore: squash gist history"
+
+          DEFAULT_BRANCH=$(git remote show origin | awk '/HEAD branch/ {print $NF}')
+          git branch -M "$DEFAULT_BRANCH"
+          git push -f origin "$DEFAULT_BRANCH"
